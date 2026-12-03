@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#9edcf4">
+<meta name="description" content="Такса бежит — зимняя тестовая версия с магазином улучшений.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>Такса бежит — зимняя тестовая версия</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:system-ui,Arial,sans-serif}
+#game{position:relative;width:100%;height:100%;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);overflow:hidden;background:linear-gradient(#8bc9e8 0%,#d9f2ff 55%,#eefaff 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;pointer-events:none}
+.pill{min-width:0;text-align:center;white-space:nowrap;color:#fff;background:#17212ddd;border:1px solid #ffffff80;border-radius:15px;padding:5px 2px;font-size:clamp(10px,3vw,13px);font-weight:900;text-shadow:1px 2px 2px #000;box-shadow:0 2px 7px #0003}
+#pauseBtn{display:none;position:absolute;z-index:8;right:12px;top:calc(env(safe-area-inset-top) + 68px);padding:8px 11px;border:2px solid #ffffff88;border-radius:16px;background:#17212de8;color:#fff;font-size:13px;font-weight:1000;box-shadow:0 3px 10px #0004}
+#sound{position:absolute;z-index:20;right:12px;top:calc(env(safe-area-inset-top) + 68px);border:2px solid #ffffff66;border-radius:50%;width:43px;height:43px;background:#17212dcc;color:white;font-size:20px}
+#x2{display:none;position:absolute;z-index:6;top:calc(env(safe-area-inset-top) + 120px);left:14px;width:112px;flex-direction:column;align-items:stretch;gap:5px;padding:7px 9px;background:linear-gradient(135deg,#fff0a0,#f6bd27 55%,#c7830b);color:#704000;border:3px solid #fff4bd;border-radius:18px;font-weight:1000;line-height:1.1;box-shadow:0 0 18px #ffc83d99;text-shadow:0 1px #fff5}
+.x2top{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px}.x2coin{display:none}.x2bar{height:6px;width:100%;overflow:hidden;border-radius:8px;background:#8a570c66;border:1px solid #fff6}.x2barfill{height:100%;width:100%;background:#fff8bd;border-radius:8px;transform-origin:left center;transition:transform .12s linear}
+#timeOfDay{position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 116px);left:50%;transform:translateX(-50%);padding:5px 12px;border:1px solid #ffffff99;border-radius:18px;background:#17212d99;color:#fff;font-size:12px;font-weight:1000;letter-spacing:.5px;text-shadow:0 2px 3px #000;white-space:nowrap;pointer-events:none}
+.screen{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:white;background:#10151aeb;padding:22px}
+.screen.hidden{display:none}
+h1{font-size:clamp(32px,8vw,48px);font-weight:1000;line-height:1.05;text-shadow:3px 4px 0 #a84316;margin-bottom:12px}
+p{font-size:18px;margin:8px 0 18px}
+.btn{width:min(84vw,310px);border:0;border-radius:28px;padding:14px 20px;margin:7px 0;background:#42bd55;color:white;font-size:21px;font-weight:1000;box-shadow:0 6px 0 #247b31;cursor:pointer}
+.btn:active{transform:translateY(4px) scale(.98);box-shadow:0 2px 0 #247b31}
+.btn,.skin,.questRow button{transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
+.btn:active,.skin:active,.questRow button:active{filter:brightness(1.12)}
+@keyframes notEnough{0%,100%{transform:translateX(0);filter:brightness(1)}20%{transform:translateX(-4px);filter:brightness(1.45)}40%{transform:translateX(4px);filter:brightness(1.45)}60%{transform:translateX(-3px);filter:brightness(1.3)}80%{transform:translateX(3px);filter:brightness(1.15)}}
+@keyframes boughtPop{0%{transform:scale(1)}45%{transform:scale(1.07)}100%{transform:scale(1)}}
+.btn.no-money,.skin.no-money{animation:notEnough .38s ease; background:#e53935!important;box-shadow:0 5px 0 #941d1d!important}
+.btn.bought,.skin.bought{animation:boughtPop .28s ease}
+.coinIcon{display:inline-flex;align-items:center;justify-content:center;width:1.18em;height:1.18em;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff0a0,#f6bd27 52%,#b87808);border:2px solid #ffe58a;color:#704000;font-size:.82em;font-weight:1000;line-height:1;text-shadow:none;box-shadow:0 1px 3px #0005;vertical-align:-.08em}
+.shopItem{background:#303d4a;border:2px solid #647789;border-radius:15px;padding:12px 9px;color:white;text-align:left;min-height:124px}
+.shopItem b{display:block;font-size:15px}
+.shopItem small{display:block;color:#ffdf80;margin:5px 0;line-height:1.3}
+.shopItem button{border:0;border-radius:10px;padding:8px 10px;background:#42bd55;color:white;font-weight:900;width:100%}
+.shopItem button:disabled{background:#65727e;color:#dce4e9}
+.btn.orange{background:#ff9f24;box-shadow:0 6px 0 #b85b12}
+.btn.red{background:#ed4b45;box-shadow:0 5px 0 #9e2525}
+.small{font-size:14px;color:#d7e4ea;max-width:340px;line-height:1.45}
+.panel{width:min(94vw,430px);max-height:86vh;overflow:auto;background:#202a35;border:3px solid #ff9f24;border-radius:22px;padding:18px 14px}
+.panel h2{font-size:26px;margin-bottom:6px}
+.shopgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.giftShopPanel{border-color:#d58cff;background:linear-gradient(155deg,#302044,#1c2637)}.giftShopPanel h2{color:#f2caff}.giftCurrency{color:#ffd56b;font-weight:1000}.giftShopItem{background:linear-gradient(145deg,#49305f,#29384d);border:2px solid #c58bff;border-radius:16px;padding:12px 8px;min-height:142px;text-align:center}.giftShopItem .giftEmoji{font-size:38px;display:block}.giftShopItem b{display:block;font-size:14px;margin:4px 0}.giftShopItem small{display:block;color:#f2d8ff;min-height:30px}.giftShopItem button{width:100%;border:0;border-radius:10px;padding:9px 4px;margin-top:8px;background:#a65ce0;color:#fff;font-weight:1000}.giftShopItem button:disabled{background:#65727e;color:#dce4e9}
+.skin{background:#303d4a;border:3px solid #566575;border-radius:15px;padding:12px 6px;min-height:115px;color:white;font-weight:800}
+.skin.selected{border-color:#55d66b;background:#1d4930}
+.skin .emoji{font-size:39px;display:block;margin-bottom:3px}
+.skin small{display:block;color:#ffd45b;margin-top:5px}
+#socialTag{position:absolute;z-index:12;left:10px;bottom:calc(env(safe-area-inset-bottom) + 8px);color:#fff;font-size:12px;font-weight:900;text-shadow:0 2px 4px #102a3a,1px 2px 5px #102a3a;pointer-events:none}
+.menuActions{display:flex;gap:8px;width:min(84vw,310px);margin:3px 0 8px}
+.menuActions .btn{width:50%;font-size:15px;padding:11px 6px;margin:0}
+.questRow,.botRow{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:#303d4a;border-radius:12px;padding:10px;margin:8px 0;font-size:14px}
+.questRow small,.botRow small{display:block;color:#d7e4ea;font-size:12px;margin-top:3px}
+.questRow button{border:0;border-radius:12px;padding:8px 10px;background:#42bd55;color:white;font-weight:900}
+.questRow button:disabled{background:#687580;color:#d4dce1}
+.progress{height:7px;background:#15202a;border-radius:9px;overflow:hidden;margin-top:7px}
+.progress span{display:block;height:100%;background:#4bd36b;width:0}
+#touchHint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 20px);left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 4px #142b3a,1px 3px 8px #142b3a;font-weight:900;font-size:clamp(14px,3.8vw,17px);z-index:4;pointer-events:none}
+
+.profileBadge{position:absolute;cursor:pointer;color:#17212d;border:3px solid white;top:calc(env(safe-area-inset-top) + 14px);left:14px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#ffca55;border:3px solid white;font-size:26px;box-shadow:0 3px 12px #0006}
+.menuLayout{width:min(96vw,560px);display:grid;grid-template-columns:1.05fr .95fr;gap:10px;align-items:center;margin-top:24px}
+.menuLeft{min-width:0}.menuLeft h1{font-size:clamp(27px,7vw,42px)}.menuLeft p{font-size:14px;line-height:1.3}
+.menuLeft .btn{width:100%;font-size:clamp(15px,4vw,20px);padding:12px 8px}
+.menuLeft .menuActions{width:100%}.menuLeft .menuActions .btn{width:100%}
+.nameLine{display:flex;gap:6px;width:100%;margin:8px 0}.nameLine input{min-width:0;flex:1;border:2px solid #fff;border-radius:13px;padding:10px 8px;font-size:14px;font-weight:800;color:#17212d;background:#fff}.nameLine button{width:44px;border:0;border-radius:12px;background:#ffca55;font-size:22px}
+.skinPreview{min-width:0;background:#ffffff18;border:2px solid #ffffff70;border-radius:22px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px}.previewDog{width:100%;height:130px;display:grid;place-items:center;font-size:clamp(70px,20vw,105px);background:linear-gradient(145deg,#fff8,#b8eaff55);border-radius:16px}.skinPreview b{font-size:13px}.skinPreview .btn{width:100%;font-size:12px;padding:11px 5px;margin:0}
+.menuHint{margin-top:12px;font-size:12px}
+.personalRecord{width:min(92vw,360px);margin-top:9px;background:#17212dbb;border:1px solid #ffffff66;border-radius:14px;padding:10px;font-size:14px;font-weight:900;color:#ffdc76;text-align:center;text-shadow:0 2px 4px #0008}
+.dailyGiftCard{width:min(92vw,390px);background:linear-gradient(145deg,#203b55,#172433);border:3px solid #ffd45b;border-radius:24px;padding:18px 14px;box-shadow:0 12px 35px #0008}.dailyGiftCard h2{font-size:25px;color:#ffdf76}.streakDays{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:14px 0}.streakDay{background:#33485a;border:1px solid #8ca0ae;border-radius:10px;padding:8px 2px;font-size:11px}.streakDay b{display:block;font-size:20px}.streakDay.done{background:#28683c;border-color:#7cf29a}.streakDay.today{border:2px solid #ffd45b;background:#70551c}.dailyGiftReward{font-size:17px;font-weight:1000;color:#ffdf76;margin:8px 0}.dailyGiftCard .small{margin:8px auto 12px}.passStats{background:#17212d;border:2px solid #ffca55;border-radius:14px;padding:10px;margin:10px 0;font-weight:900}.passGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.passReward{background:#303d4a;border:2px solid #657789;border-radius:13px;padding:9px;text-align:center;font-size:13px}.passReward b{display:block;font-size:16px;color:#ffdc76}.passReward button{width:100%;border:0;border-radius:9px;padding:8px 5px;margin-top:7px;background:#42bd55;color:#fff;font-weight:900}.passReward button:disabled{background:#687580;color:#d4dce1}.passTask{background:#303d4a;border-radius:12px;padding:10px;margin:7px 0;text-align:left}.passTask small{display:block;color:#d7e4ea;margin-top:4px}.avatarGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.avatarGrid button{border:2px solid #8293a2;border-radius:14px;background:#344555;color:white;font-size:32px;min-height:58px}.avatarGrid button.selected{border-color:#ffcf4d;background:#5a4a24}
+.gemIcon{display:inline-block;vertical-align:-3px;width:17px;height:19px;background:linear-gradient(135deg,#baff8b 0%,#42e65b 38%,#079b39 72%,#006b31 100%);clip-path:polygon(25% 0,75% 0,100% 35%,50% 100%,0 35%);filter:drop-shadow(0 1px 1px #003d1b);position:relative}.gemIcon:after{content:"";position:absolute;inset:2px 8px 5px 3px;background:#e4ffd0aa;clip-path:polygon(0 0,100% 0,100% 100%)}.passGem{display:inline-block;width:19px;height:21px;vertical-align:-4px}
+.menuLayout{margin-top:24px}.skinPreview{transform:translateY(32px)}
+#rivalHud{position:absolute;z-index:7;right:9px;top:calc(env(safe-area-inset-top) + 112px);width:116px;padding:7px;background:#152433df;border:2px solid #fff;border-radius:15px;color:#fff;text-align:center;box-shadow:0 3px 12px #0005;pointer-events:none}
+#rivalHud.hidden{display:none}#rivalPhoto{width:74px;height:66px;object-fit:cover;border-radius:10px;border:2px solid #ffd45b;display:block;margin:0 auto 5px}#rivalHud b{display:block;font-size:13px}#rivalHud small{display:block;font-size:11px;color:#ffe08b;line-height:1.2;margin-top:3px}
+@media(max-height:650px){.menuLayout{margin-top:12px}.skinPreview{transform:translateY(16px)}#x2{top:calc(env(safe-area-inset-top) + 112px)}.previewDog{height:92px}.menuLeft p{margin:4px 0 8px}.menuLeft .btn{padding:9px 6px;margin:4px 0}.menuHint{margin-top:5px}}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="c"></canvas>
+<div class="hud"><div class="pill" id="score">🏃 0 м</div><div class="pill" id="coins">🪙 0</div><div class="pill" id="diamonds"><span class="gemIcon"></span> 0</div></div>
+<div id="x2"><div class="x2top"><span>МОНЕТЫ ×2 · <span id="x2sec">15</span>с</span></div><div class="x2bar"><div class="x2barfill" id="x2fill"></div></div></div>
+<button id="sound" aria-label="Музыка и звуки" title="Включить или выключить музыку и звуки">🎵</button>
+<button id="pauseBtn" type="button" aria-label="Пауза">Ⅱ ПАУЗА</button>
+<div id="socialTag">TikTok @taksavodit</div>
+<div id="rivalHud" class="hidden"><img id="rivalPhoto" alt="Фото соперника" loading="eager"><div id="rivalFallback" style="display:none;font-size:42px;line-height:1.2"></div><div><b id="rivalName">Пуфик</b><small id="rivalMeters">250 м до обгона</small></div></div>
+<div id="touchHint">← → двигаться · ↑ прыгать</div>
+<section class="screen" id="start">
+<button class="profileBadge" id="avatarOpen" type="button" aria-label="Изменить аватар">🐾</button><div class="menuLayout">
+ <div class="menuLeft"><h1>ТАКСА<br>БЕЖИТ! 🎄</h1><p>❄️ Новогоднее приключение!</p>
+ <button class="btn" id="play">ИГРАТЬ</button><button class="btn orange" id="shopOpen">🛒 МАГАЗИН</button>
+ <div class="menuActions"><button class="btn" id="questsOpen">🎯 КВЕСТЫ</button><button class="btn orange" id="passOpen">🎟️ ТАКСА ПАСС</button></div><button class="btn" id="giftShopOpen" style="background:#a65ce0;box-shadow:0 5px 0 #63318e;font-size:clamp(13px,3.6vw,17px)">🎁 ЭКСКЛЮЗИВНЫЙ МАГАЗИН</button>
+ </div><div class="skinPreview"><div class="previewDog" id="previewDog">🐕</div><b id="skinTitle">ТАКСА</b><button class="btn orange" id="changeSkin">ИЗМЕНИТЬ СКИН</button></div>
+</div><div class="small menuHint">Свайпай влево и вправо, чтобы менять полосу. Вверх — прыжок.</div>
+<div class="personalRecord" id="personalRecord">🏆 ВАШ РЕКОРД: 0 м</div>
+</section>
+<section class="screen hidden" id="pauseScreen"><div class="panel" style="max-width:340px"><h2>⏸ ПАУЗА</h2><p class="small">Забег остановлен. Можно спокойно продолжить!</p><button class="btn" id="resumeBtn">ПРОДОЛЖИТЬ</button><button class="btn orange" id="pauseMenuBtn">ВЫЙТИ В МЕНЮ</button></div></section>
+<section class="screen hidden" id="over">
+<h1>БА-БАХ! 💥</h1><p id="result">Ты пробежал 0 метров</p><p id="earned">Заработано: 0 🪙</p>
+<button class="btn" id="revive">↩ ЕЩЁ ОДНА ПОПЫТКА · 1500 T</button><button class="btn" id="again">ЕЩЁ РАЗ</button><button class="btn orange" id="menuExit">ВЫЙТИ В МЕНЮ</button>
+</section>
+<section class="screen hidden" id="dailyGiftScreen"><div class="dailyGiftCard"><h2>🎁 ЕЖЕДНЕВНЫЙ ПОДАРОК</h2><p class="small" id="streakStatus">Твоя серия: 1 из 7 дней</p><div class="streakDays" id="streakDays"></div><div class="dailyGiftReward" id="todayGiftReward">Награда: 100 T</div><button class="btn" id="claimDailyGift">ЗАБРАТЬ ПОДАРОК</button><button class="btn red" id="giftClose">ПОЗЖЕ</button></div></section>
+<section class="screen hidden" id="quests">
+<div class="panel"><h2>🎯 КВЕСТЫ</h2><p class="small">Каждый день новые задания и награды!</p><div id="questList"></div><button class="btn red" id="questsClose">ЗАКРЫТЬ</button></div>
+</section>
+
+
+<section class="screen hidden" id="passScreen">
+ <div class="panel"><h2>🎟️ ТАКСА ПАСС</h2><p class="small">46 уровней · 900 опыта на каждый уровень. Выполняй отдельные ежедневные задания!</p>
+ <div class="passStats" id="passStats">Уровень 1 / 46 · 0 / 900 опыта</div>
+ <div class="passTask"><b><span class="gemIcon passGem"></span> Гемы: <span id="passDiamonds">0</span></b><small>Покупай продвижение по Такса Пассу: 10 гемов — 1 уровень, 100 гемов — 10 уровней.</small><div style="display:flex;gap:8px;margin-top:8px"><button id="buyPass1" style="flex:1">+1 УРОВЕНЬ · 10 <span class="gemIcon"></span></button><button id="buyPass10" style="flex:1">+10 УРОВНЕЙ · 100 <span class="gemIcon"></span></button></div></div>
+ <h3>🌞 ЕЖЕДНЕВНЫЕ ЗАДАНИЯ ПАССА</h3><div id="passTasks"></div>
+ <h3 style="margin-top:14px">🎁 НАГРАДЫ · 46 УРОВНЕЙ</h3><div class="passGrid" id="passRewards"></div>
+ <button class="btn red" id="passClose">ЗАКРЫТЬ</button></div>
+</section>
+<section class="screen hidden" id="avatarPicker">
+ <div class="panel"><h2>🙂 ВЫБЕРИ АВАТАР</h2><div class="avatarGrid" id="avatarGrid"></div><button class="btn red" id="avatarClose">ЗАКРЫТЬ</button></div>
+</section>
+<section class="screen hidden" id="shop">
+<div class="panel"><h2>🛒 МАГАЗИН</h2><p>Скины и улучшения. Баланс: <b id="balance">0</b> <span class="coinIcon">T</span></p><h3 style="margin:12px 0 6px">🐾 СКИНЫ</h3><div class="shopgrid" id="shopgrid"></div>
+<h3 style="margin:14px 0 6px">⚡ УЛУЧШЕНИЯ</h3><div id="upgradeList"></div><button class="btn red" id="shopClose">ЗАКРЫТЬ</button></div>
+</section>
+<section class="screen hidden" id="giftShop">
+<div class="panel giftShopPanel"><h2>🎁 ЭКСКЛЮЗИВНЫЙ МАГАЗИН</h2><p class="small">Редкие облики, которые можно получить только здесь!</p><p>Баланс: <b class="giftCurrency" id="giftBalance">0</b> 🎁</p><div class="shopgrid" id="giftShopGrid"></div><button class="btn red" id="giftShopClose">ЗАКРЫТЬ</button></div>
+</section>
+<section class="screen hidden" id="skinPicker">
+<div class="panel"><h2>🐾 ВЫБОР СКИНА</h2><p>Здесь только скины. Баланс: <b id="skinBalance">0</b> <span class="coinIcon">T</span></p><div class="shopgrid" id="skinPickerGrid"></div><button class="btn red" id="skinPickerClose">ЗАКРЫТЬ</button></div>
+</section>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,1.25);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const skins=[{id:'dach',name:'Такса',emoji:'🐕',price:0},{id:'pug',name:'Мопс',emoji:'🐶',price:50},{id:'santa',name:'Новогодняя такса',emoji:'🎅🐕',price:150},{id:'snow',name:'Новогодний пёс',emoji:'🐩',price:300},{id:'fox',name:'Лисёнок',emoji:'🦊',price:500},{id:'wolf',name:'Волк',emoji:'🐺',price:800},{id:'santaPug',name:'Санта мопс',emoji:'🎅🐶',price:0,passOnly:true},{id:'whiteBear',name:'Ходилки брадилки',emoji:'🐻‍❄️',price:0,passOnly:true},{id:'goldDach',name:'Золотая такса',emoji:'🐕✨',price:0,giftOnly:true,giftPrice:300,desc:'Редкий золотой облик'},{id:'icePup',name:'Ледяной пёс',emoji:'🐺❄️',price:0,giftOnly:true,giftPrice:800,desc:'Эксклюзивный морозный облик'},{id:'royalDach',name:'Королевская такса',emoji:'👑🐕',price:0,giftOnly:true,giftPrice:1000,desc:'Самый редкий королевский облик'}];
+let saved={};try{saved=JSON.parse(localStorage.getItem('taxaRunner')||'{}')}catch(e){}
+let bank=Number(saved.bank)||0,diamonds=Math.max(0,Number(saved.diamonds)||0),best=Number(saved.best)||0,owned=Array.isArray(saved.owned)?saved.owned:['dach'],skin=saved.skin||'dach';
+ let upgrades=Array.isArray(saved.upgrades)?saved.upgrades:[];
+if(!owned.includes('dach'))owned.push('dach');
+let questData=saved.questData&&typeof saved.questData==='object'?saved.questData:{gifts:0,coins:0,bestRun:0,claimed:[]};
+questData.gifts=Number(questData.gifts)||0;questData.coins=Number(questData.coins)||0;questData.bestRun=Number(questData.bestRun)||0;
+questData.claimed=Array.isArray(questData.claimed)?questData.claimed:[];
+let beatenBots=Array.isArray(saved.beatenBots)?saved.beatenBots:[];
+let streak=saved.streak&&typeof saved.streak==='object'?saved.streak:{count:0,lastClaim:'',completed:false,closedDate:''};
+streak.count=Math.max(0,Math.min(7,Number(streak.count)||0));
+let passData=saved.passData&&typeof saved.passData==='object'?saved.passData:{xp:0,claimed:[],giftTokens:0};
+passData.xp=Math.max(0,Number(passData.xp)||0);passData.claimed=Array.isArray(passData.claimed)?passData.claimed:[];passData.giftTokens=Math.max(0,Number(passData.giftTokens)||0);
+function makePassDaily(){return {date:localDayKey(),progress:{},claimed:[]}}
+if(!passData.daily||passData.daily.date!==localDayKey())passData.daily=makePassDaily();
+if(!passData.daily.progress)passData.daily.progress={};if(!Array.isArray(passData.daily.claimed))passData.daily.claimed=[];
+const passDailyTasks=[{id:'run',title:'Пробеги 300 метров за день',goal:300,xp:300,unit:'м'},{id:'coins',title:'Собери 20 монет за день',goal:20,xp:300,unit:'T'},{id:'gifts',title:'Собери 3 подарка за день',goal:3,xp:300,unit:'🎁'}];
+ const dailyQuestPool=[
+  {id:'distance',title:'Пробеги 300 метров за день',goal:300,reward:120,unit:'м'},
+  {id:'dailyCoins',title:'Собери 25 монет за день',goal:25,reward:100,unit:'T'},
+  {id:'dailyGifts',title:'Найди 5 подарков за день',goal:5,reward:150,unit:'🎁'},
+  {id:'dailyGems',title:'Собери 3 зелёных гема за день',goal:3,reward:130,unit:'💎'},
+  {id:'longRun',title:'Пробеги 600 метров за один забег',goal:600,reward:200,unit:'м'},
+  {id:'dailyCoins2',title:'Собери 50 монет за день',goal:50,reward:180,unit:'T'},
+  {id:'dailyRuns',title:'Заверши 2 забега за день',goal:2,reward:140,unit:'забега'},
+  {id:'dailyJumps',title:'Прыгни 15 раз за день',goal:15,reward:125,unit:'прыжков'},
+  {id:'dailyX2',title:'Подбери бонус X2 за день',goal:1,reward:110,unit:'раз'},
+  {id:'distance2',title:'Пробеги 700 метров за день',goal:700,reward:220,unit:'м'},
+  {id:'dailyGifts2',title:'Собери 8 подарков за день',goal:8,reward:210,unit:'🎁'}
+ ];
+ function localDayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+ function makeDailyQuests(){const day=localDayKey();let hash=0;for(let i=0;i<day.length;i++)hash=(hash*31+day.charCodeAt(i))>>>0;const pool=[...dailyQuestPool];const chosen=[];for(let i=0;i<5;i++){hash=(hash*1664525+1013904223)>>>0;chosen.push(pool.splice(hash%pool.length,1)[0])}return {date:day,items:chosen,progress:{},claimed:[]}}
+ if(!questData.daily||questData.daily.date!==localDayKey())questData.daily=makeDailyQuests();
+ if(!Array.isArray(questData.daily.items)||questData.daily.items.length<5){const oldProgress=questData.daily.progress||{},oldClaimed=questData.daily.claimed||[];questData.daily=makeDailyQuests();questData.daily.progress=oldProgress;questData.daily.claimed=oldClaimed.filter(id=>questData.daily.items.some(q=>q.id===id));}
+ if(!questData.daily.progress)questData.daily.progress={};if(!Array.isArray(questData.daily.claimed))questData.daily.claimed=[];
+const bots=[{id:'puf',name:'Пуфик',record:250,reward:50,emoji:'🐶',photo:'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=320&h=260&q=85'},{id:'ryzhik',name:'Рыжик',record:600,reward:100,emoji:'🦊',photo:'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=320&h=260&q=85'},{id:'snow',name:'Снежок',record:1000,reward:150,emoji:'🐺',photo:'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=320&h=260&q=85'},{id:'boss',name:'Санта-Босс',record:1500,reward:300,emoji:'🎅',photo:'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=320&h=260&q=85'}];
+let playing=false,paused=false,score=0,runCoins=0,lane=1,jumpStart=0,fallUntil=0,fallPending=false,invulnerableUntil=0,jumpDuration=720,speed=340,spawnAt=0,last=0,lastFrame=0,entities=[],lastCarLane=-1,roadOffset=0,x2Until=0,nextX2Allowed=0,x2Duration=15000,soundOn=true,audio=null,gameClock=0,musicTimer=null,musicStep=0;
+ const dayPhases=[
+  {top:'#f5a66c',mid:'#ffd7a0',low:'#fff0d6',ground:'#fff5e8'},
+  {top:'#6eb6dc',mid:'#b9e4f5',low:'#f4fbff',ground:'#eaf7fc'},
+  {top:'#514b80',mid:'#e58c70',low:'#ffd09b',ground:'#f5d9c4'},
+  {top:'#07152f',mid:'#182d54',low:'#40577a',ground:'#b8c9dc'}
+ ];
+ const dayStars=Array.from({length:28},()=>({x:Math.random(),y:Math.random()*.43,r:.6+Math.random()*1.5,tw:Math.random()*6.28}));
+ function hexMix(a,b,t){const n=x=>parseInt(x,16);const ar=[1,3,5].map(i=>n(a.slice(i,i+2))),br=[1,3,5].map(i=>n(b.slice(i,i+2)));return '#'+ar.map((v,i)=>Math.round(v+(br[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+ function dayPalette(){const duration=20,idx=Math.floor(gameClock/duration)%4,t=(gameClock%duration)/duration,next=(idx+1)%4,a=dayPhases[idx],b=dayPhases[next];return {top:hexMix(a.top,b.top,t),mid:hexMix(a.mid,b.mid,t),low:hexMix(a.low,b.low,t),ground:hexMix(a.ground,b.ground,t)}}
+ const snowflakes=Array.from({length:24},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*3,v:25+Math.random()*65,drift:(Math.random()-.5)*18}));
+ let treeOffset=0;
+function roadCenterAt(y){return W/2;}
+function roadWidthAt(y){const p=Math.max(0,Math.min(1,(y-H*.22)/(H*.86)));return W*(.34+(.96-.34)*p);}
+function laneXAt(i,y){return roadCenterAt(y)+(i-1)*roadWidthAt(y)/3;}
+function laneX(i){return laneXAt(i,H*.78);}
+
+let playerName='Таксист';
+const avatarChoices=['🐾','🐶','🐕','🦊','🐺','🐱','🐼','🐸','🐵','🦁','🐯','🐻'];
+let playerAvatar=String(saved.playerAvatar||'🐾');
+
+function save(){try{localStorage.setItem('taxaRunner',JSON.stringify({bank,diamonds,best,owned,skin,upgrades,questData,beatenBots,playerName,playerAvatar,passData,streak}))}catch(e){}}
+function updateSkinPreview(){const chosen=skins.find(x=>x.id===skin)||skins[0];$('previewDog').textContent=chosen.emoji;$('skinTitle').textContent=chosen.name.toLocaleUpperCase('ru-RU');}
+function updateAvatar(){ $('avatarOpen').textContent=playerAvatar; }
+function updatePersonalRecord(){const el=$('personalRecord');if(el)el.textContent='🏆 ВАШ РЕКОРД: '+Math.floor(best)+' м';}
+function renderAvatarPicker(){
+ const box=$('avatarGrid');box.innerHTML='';
+ avatarChoices.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a;if(a===playerAvatar)b.classList.add('selected');b.onclick=()=>{playerAvatar=a;save();updateAvatar();renderAvatarPicker();};box.appendChild(b);});
+}
+function escapeText(v){return String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function audioInit(){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();startCalmMusic()}catch(e){}}
+function startCalmMusic(){if(!soundOn||!audio||musicTimer)return;const notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,783.99,659.25,783.99,987.77,783.99];musicStep=0;const playNote=()=>{if(!soundOn||!audio)return;try{const now=audio.currentTime;const n=notes[musicStep%notes.length];const osc=audio.createOscillator(),gain=audio.createGain();osc.type='triangle';osc.frequency.setValueAtTime(n,now);gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.025,now+.035);gain.gain.exponentialRampToValueAtTime(.0001,now+.34);osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+.37);if(musicStep%3===0){const bass=audio.createOscillator(),bg=audio.createGain();bass.type='sine';bass.frequency.value=[130.81,164.81,196][Math.floor(musicStep/3)%3];bg.gain.setValueAtTime(.0001,now);bg.gain.linearRampToValueAtTime(.012,now+.025);bg.gain.exponentialRampToValueAtTime(.0001,now+.42);bass.connect(bg);bg.connect(audio.destination);bass.start(now);bass.stop(now+.44)}musicStep++}catch(e){}};playNote();musicTimer=setInterval(playNote,390)}
+function stopCalmMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+function tone(f=500,d=.1,type='sine'){if(!soundOn||!audio)return;try{let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function coinText(n){return '<span class="coinIcon">T</span> '+n}
+ let lastScoreUI=-1,lastCoinsUI=-1,lastDiamondsUI=-1;
+ function ui(){const sc=Math.floor(score),co=bank+runCoins;if(sc!==lastScoreUI){$('score').textContent='🏃 '+sc+' м';lastScoreUI=sc}if(co!==lastCoinsUI){$('coins').innerHTML=coinText(co);lastCoinsUI=co}if(diamonds!==lastDiamondsUI){$('diamonds').innerHTML='<span class="gemIcon"></span> '+diamonds;lastDiamondsUI=diamonds}}
+function show(id){['start','over','pauseScreen','shop','giftShop','skinPicker','quests','avatarPicker','passScreen','dailyGiftScreen'].forEach(x=>$(x).classList.toggle('hidden',x!==id));$('sound').style.display=id==='start'?'block':'none';if(id!=='over')$('rivalHud').classList.add('hidden');}
+
+const giftRewards=[100,150,200,250,300,400,500];
+function dayOrdinal(key){const [y,m,d]=key.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/86400000)}
+function renderDailyGift(){const today=localDayKey(),last=streak.lastClaim;let shownCount=streak.count;if(last&&dayOrdinal(today)-dayOrdinal(last)>1)shownCount=0;const nextDay=Math.min(7,shownCount+1);$('streakStatus').textContent='Твоя серия: '+shownCount+' из 7 дней';$('todayGiftReward').textContent='Награда сегодня: '+giftRewards[Math.max(0,nextDay-1)]+' T'+(nextDay===7?' + 5 💎':'');const days=$('streakDays');days.innerHTML='';for(let i=1;i<=7;i++){const d=document.createElement('div');d.className='streakDay'+(i<=shownCount?' done':'')+(i===nextDay?' today':'');d.innerHTML='<b>'+(i<=shownCount?'✓':'🎁')+'</b>ДЕНЬ '+i;days.appendChild(d)}const already=last===today;$('claimDailyGift').disabled=already||streak.completed;$('claimDailyGift').textContent=streak.completed?'СЕРИЯ ЗАВЕРШЕНА':already?'ПОДАРОК ПОЛУЧЕН':'ЗАБРАТЬ ПОДАРОК'}
+function openDailyGift(){if(streak.completed||streak.closedDate===localDayKey())return;if(streak.lastClaim===localDayKey())return;renderDailyGift();show('dailyGiftScreen')}
+function claimDailyGift(){const today=localDayKey();if(streak.completed||streak.lastClaim===today)return;let gap=streak.lastClaim?dayOrdinal(today)-dayOrdinal(streak.lastClaim):1;if(gap>1)streak.count=0;streak.count=Math.min(7,streak.count+1);const reward=giftRewards[streak.count-1];bank+=reward;if(streak.count===7){diamonds+=5;streak.completed=true}streak.lastClaim=today;save();ui();renderDailyGift();tone(1040,.18);if(streak.completed){setTimeout(()=>show('start'),1100)}}
+function addDailyProgress(id,amount){if(!questData.daily||questData.daily.date!==localDayKey())questData.daily=makeDailyQuests();const p=questData.daily.progress;p[id]=Math.min(999999,(Number(p[id])||0)+amount)}
+function renderQuestRow(box,q,progress,claimed,onClaim){
+ const done=progress>=q.goal;const row=document.createElement('div');row.className='questRow';
+ const info=document.createElement('div');info.style.flex='1';
+ info.innerHTML='<b>'+q.title+'</b><small>'+progress+' / '+q.goal+' · награда '+q.reward+' T</small><div class="progress"><span style="width:'+Math.min(100,progress/q.goal*100)+'%"></span></div>';
+ const btn=document.createElement('button');btn.textContent=claimed?'✓ Получено':done?'Забрать':'В процессе';btn.disabled=!done||claimed;
+ btn.onclick=()=>{if(done&&!claimed){onClaim();bank+=q.reward;save();ui();renderQuests();tone(1000,.15)}};
+ row.append(info,btn);box.appendChild(row);
+}
+function renderQuests(){
+ if(!questData.daily||questData.daily.date!==localDayKey())questData.daily=makeDailyQuests();
+ const box=$('questList');box.innerHTML='';
+ const dailyTitle=document.createElement('h3');dailyTitle.textContent='🌞 ЕЖЕДНЕВНЫЕ КВЕСТЫ · '+questData.daily.date.split('-').reverse().join('.');dailyTitle.style.margin='12px 0 8px';box.appendChild(dailyTitle);
+ const note=document.createElement('p');note.className='small';note.textContent='Только ежедневные задания. Каждый день появляются новые цели и награды!';box.appendChild(note);
+ questData.daily.items.forEach(q=>renderQuestRow(box,q,Math.min(q.goal,Number(questData.daily.progress[q.id])||0),questData.daily.claimed.includes(q.id),()=>questData.daily.claimed.push(q.id)));
+}
+function passLevel(){return Math.min(46,Math.floor(passData.xp/900)+1)}
+function addPassProgress(id,amount){if(!passData.daily||passData.daily.date!==localDayKey())passData.daily=makePassDaily();const task=passDailyTasks.find(q=>q.id===id);if(task)passData.daily.progress[id]=Math.min(task.goal,(Number(passData.daily.progress[id])||0)+amount)}
+function passReward(level){if(level===23)return {type:'skin',id:'santaPug',name:'Санта мопс',emoji:'🎅🐶'};if(level===46)return {type:'skin',id:'whiteBear',name:'Ходилки брадилки',emoji:'🐻‍❄️'};return level%2?{type:'coins',amount:250,name:'250 T',emoji:'🪙'}:{type:'gifts',amount:10,name:'10 подарков',emoji:'🎁'};}
+function renderPass(){
+ if(!passData.daily||passData.daily.date!==localDayKey())passData.daily=makePassDaily();
+ const level=passLevel(),into=passData.xp%900,maxed=passData.xp>=41400;$('passStats').textContent='Уровень '+level+' / 46 · '+(maxed?'МАКСИМУМ':into+' / 900 опыта')+' · 🎁 '+passData.giftTokens;$('passDiamonds').textContent=diamonds;const maxLevels=Math.max(0,46-Math.floor(passData.xp/900));$('buyPass1').disabled=diamonds<10||maxLevels<1;$('buyPass10').disabled=diamonds<100||maxLevels<10;
+ const tasks=$('passTasks');tasks.innerHTML='';
+ passDailyTasks.forEach(q=>{const progress=Math.min(q.goal,Number(passData.daily.progress[q.id])||0),claimed=passData.daily.claimed.includes(q.id),done=progress>=q.goal;const row=document.createElement('div');row.className='passTask';const title=document.createElement('b');title.textContent=q.title;const detail=document.createElement('small');detail.textContent=progress+' / '+q.goal+' '+q.unit+' · награда '+q.xp+' опыта';const bar=document.createElement('div');bar.className='progress';bar.innerHTML='<span style="width:'+Math.min(100,progress/q.goal*100)+'%"></span>';const btn=document.createElement('button');btn.className='questRow';btn.style.width='100%';btn.style.border='0';btn.style.justifyContent='center';btn.style.color='white';btn.style.fontWeight='900';btn.textContent=claimed?'✓ Получено':done?'ЗАБРАТЬ 300 XP':'В ПРОЦЕССЕ';btn.disabled=!done||claimed;btn.onclick=()=>{if(done&&!claimed){passData.daily.claimed.push(q.id);passData.xp+=q.xp;save();renderPass();tone(1040,.16)}};row.append(title,detail,bar,btn);tasks.appendChild(row)});
+ const rewards=$('passRewards');rewards.innerHTML='';
+ for(let i=1;i<=46;i++){const r=passReward(i),unlocked=passData.xp>=i*900,claimed=passData.claimed.includes(i);const card=document.createElement('div');card.className='passReward';const name=document.createElement('b');name.textContent='УРОВЕНЬ '+i;const desc=document.createElement('div');desc.textContent=r.emoji+' '+r.name;const btn=document.createElement('button');btn.textContent=claimed?'✓ ПОЛУЧЕНО':unlocked?'ЗАБРАТЬ':'🔒 '+(i*900)+' XP';btn.disabled=!unlocked||claimed;btn.onclick=()=>{if(!unlocked||claimed)return;passData.claimed.push(i);if(r.type==='coins')bank+=r.amount;else if(r.type==='gifts')passData.giftTokens+=r.amount;else if(r.type==='skin'&&!owned.includes(r.id))owned.push(r.id);save();renderPass();ui();tone(1040,.16)};card.append(name,desc,btn);rewards.appendChild(card)}
+}
+function updateRival(){const next=bots.find(b=>!beatenBots.includes(b.id)&&score<b.record);if(!next){$('rivalHud').classList.add('hidden');return;} $('rivalHud').classList.remove('hidden');if($('rivalPhoto').dataset.src!==next.photo){$('rivalPhoto').dataset.src=next.photo;$('rivalPhoto').src=next.photo;$('rivalPhoto').onerror=()=>{$('rivalPhoto').style.display='none';$('rivalFallback').textContent=next.emoji;$('rivalFallback').style.display='block';};$('rivalPhoto').onload=()=>{$('rivalPhoto').style.display='block';$('rivalFallback').style.display='none';};}$('rivalName').textContent=next.name;const meters=Math.max(0,next.record-Math.floor(score))+' м до обгона';if($('rivalMeters').textContent!==meters)$('rivalMeters').textContent=meters;}
+function start(){audioInit();$('sound').style.display='none';$('pauseBtn').style.display='block';paused=false;playing=true;fallUntil=0;fallPending=false;invulnerableUntil=0;gameClock=0;score=0;runCoins=0;lane=1;jumpStart=0;speed=360;entities=[];lastCarLane=-1;x2Until=0;spawnAt=performance.now()+200;last=performance.now();lastFrame=0;$('x2').style.display='none';$('rivalHud').classList.remove('hidden');$('touchHint').style.display='block';$('over').classList.add('hidden');$('start').classList.add('hidden');$('shop').classList.add('hidden');ui();updateRival();requestAnimationFrame(loop)}
+function end(){if(!playing)return;addDailyProgress('dailyRuns',1);playing=false;paused=false;$('pauseBtn').style.display='none';bank+=runCoins;const runBest=Math.floor(score);best=Math.max(best,runBest);questData.bestRun=Math.max(questData.bestRun,runBest);
+ let botBonus=0;const beatenNow=[];
+ bots.forEach(b=>{if(runBest>b.record&&!beatenBots.includes(b.id)){beatenBots.push(b.id);botBonus+=b.reward;beatenNow.push(b.name)}});
+ bank+=botBonus;
+ save();updatePersonalRecord();ui();$('result').textContent='Ты пробежал '+runBest+' метров';$('earned').textContent='Заработано: '+runCoins+' T'+(botBonus?' · бонус за ботов: '+botBonus+' T':'')+(beatenNow.length?' · обогнал: '+beatenNow.join(', '):'');$('touchHint').style.display='none';$('rivalHud').classList.add('hidden');show('over');tone(110,.4,'sawtooth')}
+function spawn(){let r=Math.random(),type=r<.04?'barrier':r<.44?'obstacle':r<.70?'coin':r<.76?'gem':r<.95?'gift':'x2';if(type==='x2'&&(performance.now()<x2Until||performance.now()<nextX2Allowed))type='coin';
+ const carColors=['#e74c3c','#2879c7','#e9b52e','#38a66a','#7d58ad','#e9edf0'];
+ let spawnLane=Math.floor(Math.random()*3);
+ if(type==='obstacle'){
+   // Не ставим две машины подряд на одну дорожку и не накладываем машины близко друг к другу.
+   let available=[0,1,2].filter(l=>l!==lastCarLane&&!entities.some(e=>e.type==='obstacle'&&e.lane===l&&e.y<190));
+   if(!available.length)available=[0,1,2].filter(l=>l!==lastCarLane);
+   if(!available.length)available=[0,1,2];
+   spawnLane=available[Math.floor(Math.random()*available.length)];
+   lastCarLane=spawnLane;
+ }
+ entities.push({lane:spawnLane,y:-55,type,variant:type==='obstacle'?carColors[Math.floor(Math.random()*carColors.length)]:null,hit:false,spin:Math.random()*6});
+}
+function move(d){if(playing&&!paused)lane=Math.max(0,Math.min(2,lane+d))}
+function jump(){
+ if(playing && !paused && !isJumping(performance.now())){
+   jumpStart=performance.now();
+   addDailyProgress('dailyJumps',1);
+   tone(420,.12,'square');
+ }
+}
+function jumpHeight(now){
+ if(!jumpStart) return 0;
+ const p=(now-jumpStart)/(upgrades.includes('strongJump')?850:jumpDuration);
+ if(p>=1){jumpStart=0;return 0;}
+ if(p<0)return 0;
+ return Math.sin(Math.PI*p)*H*.19;
+}
+function isJumping(now){return jumpHeight(now)>H*.055;} 
+function addCoins(amount, now){
+ const bonus=(amount===1&&upgrades.includes('coinBonus'))?1:0;
+ runCoins += (amount+bonus) * (now < x2Until ? 2 : 1);
+}
+function pine(x,y,size){
+ ctx.save();ctx.translate(x,y);ctx.fillStyle='#6b4a35';ctx.fillRect(-size*.07,0,size*.14,size*.42);
+ for(let k=0;k<3;k++){let yy=-size*.18+k*size*.2;ctx.fillStyle=k===0?'#164d43':'#1e6653';ctx.beginPath();ctx.moveTo(0,yy-size*.58);ctx.lineTo(-size*.42,yy+size*.12);ctx.lineTo(size*.42,yy+size*.12);ctx.closePath();ctx.fill();ctx.strokeStyle='#f4fbff';ctx.lineWidth=Math.max(2,size*.035);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-size*.28,yy+size*.02);ctx.lineTo(0,yy-size*.38);ctx.lineTo(size*.28,yy+size*.02);ctx.stroke();}
+ ctx.restore();
+}
+function drawParkedCar(x,y,scale,color){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#172b3a55';ctx.beginPath();ctx.ellipse(0,8,29,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-27,-13,54,27,8);ctx.fill();ctx.fillStyle='#d9eff9';ctx.beginPath();ctx.moveTo(-15,-13);ctx.lineTo(-8,-25);ctx.lineTo(12,-25);ctx.lineTo(21,-13);ctx.closePath();ctx.fill();ctx.fillStyle='#31485b';ctx.fillRect(-7,-22,15,8);ctx.fillStyle='#202b35';ctx.beginPath();ctx.arc(-16,12,6,0,Math.PI*2);ctx.arc(17,12,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.globalAlpha=.8;ctx.beginPath();ctx.ellipse(-2,-25,20,4,0,0,Math.PI*2);ctx.fill();if(((gameClock/20)%4)>1.9){ctx.globalAlpha=.22;ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.moveTo(-19,0);ctx.lineTo(-42,40);ctx.lineTo(-8,40);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(42,40);ctx.lineTo(8,40);ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff4bd';ctx.shadowColor='#fff0a0';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(-19,-3,3.5,0,Math.PI*2);ctx.arc(19,-3,3.5,0,Math.PI*2);ctx.fill();}ctx.restore();}
+function drawRoadCar(x,y,color,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#172b3a66';ctx.beginPath();ctx.ellipse(0,13,26,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-23,-12,46,28,7);ctx.fill();ctx.fillStyle='#d8f0fa';ctx.beginPath();ctx.moveTo(-13,-12);ctx.lineTo(-7,-23);ctx.lineTo(9,-23);ctx.lineTo(16,-12);ctx.closePath();ctx.fill();ctx.fillStyle='#263746';ctx.fillRect(-5,-20,12,7);ctx.fillStyle='#20242a';ctx.beginPath();ctx.arc(-14,14,5,0,Math.PI*2);ctx.arc(14,14,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.globalAlpha=.8;ctx.beginPath();ctx.ellipse(0,-23,17,3.5,0,0,Math.PI*2);ctx.fill();if(((gameClock/20)%4)>1.9){ctx.globalAlpha=.2;ctx.fillStyle='#fff2a8';ctx.beginPath();ctx.moveTo(-16,2);ctx.lineTo(-36,53);ctx.lineTo(-5,53);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(16,2);ctx.lineTo(36,53);ctx.lineTo(5,53);ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff3bd';ctx.shadowColor='#fff0a0';ctx.shadowBlur=13;ctx.beginPath();ctx.arc(-16,2,3.5,0,Math.PI*2);ctx.arc(16,2,3.5,0,Math.PI*2);ctx.fill();}ctx.restore();}
+function drawBackground(dt){
+ const pal=dayPalette();
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,pal.top);sky.addColorStop(.42,pal.mid);sky.addColorStop(1,pal.low);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // Солнце утром и днём, закат вечером, луна ночью.
+ const phase=(gameClock/20)%4,progress=(gameClock%20)/20;
+ const orbX=W*(.18+progress*.64),orbY=H*(.22+Math.sin(Math.PI*progress)*.10);
+ if(phase<2.8){ctx.save();ctx.globalAlpha=phase<2?1:Math.max(0,1-(phase-2)/.8);ctx.fillStyle=phase<1?'#ffe9a1':'#ffb16e';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=28;ctx.beginPath();ctx.arc(orbX,orbY,Math.min(W,H)*.045,0,Math.PI*2);ctx.fill();ctx.restore();}
+ if(phase>2.65){ctx.save();ctx.globalAlpha=Math.min(1,(phase-2.65)/.35);ctx.fillStyle='#f4f1d5';ctx.shadowColor='#dce8ff';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(W*.78,H*.19,Math.min(W,H)*.035,0,Math.PI*2);ctx.fill();ctx.fillStyle='#263b60';ctx.beginPath();ctx.arc(W*.795,H*.175,Math.min(W,H)*.032,0,Math.PI*2);ctx.fill();ctx.restore();}
+ const starAlpha=phase>2.45?Math.min(1,(phase-2.45)/.55):0;
+ if(starAlpha>0){ctx.save();for(const st of dayStars){ctx.globalAlpha=starAlpha*(.55+.45*Math.sin(gameClock*2+st.tw));ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(st.x*W,st.y*H,st.r,0,Math.PI*2);ctx.fill();}ctx.restore();}
+ ctx.fillStyle=pal.ground;ctx.beginPath();ctx.moveTo(0,H*.48);for(let x=0;x<=W+30;x+=30)ctx.lineTo(x,H*.39+Math.sin(x*.013)*22);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ ctx.fillStyle=hexMix(pal.ground,'#8faac5',.24);ctx.beginPath();ctx.moveTo(0,H*.57);for(let x=0;x<=W+30;x+=30)ctx.lineTo(x,H*.49+Math.sin(x*.009+1)*18);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ treeOffset=(treeOffset+dt*speed*.55)%190;
+ // Заснеженные ели стоят только за пределами трассы.
+ for(const side of [-1,1])for(let i=0;i<4;i++){
+  const y=H*.27+((i*158+treeOffset)%(H*.78));
+  const size=Math.max(30,Math.min(94,(y/H)*112));
+  const x=roadCenterAt(y)+side*(roadWidthAt(y)*.5+size*.58+W*.035);
+  pine(x,y,size);
+ }
+ let top=H*.22,bottom=H*1.08;
+ const roadPath=(extra=0)=>{const half=roadWidthAt(top)/2+extra, cx=W/2, r=Math.min(24,half*.18);ctx.beginPath();ctx.moveTo(cx-half+r,top);ctx.lineTo(cx+half-r,top);ctx.quadraticCurveTo(cx+half,top,cx+half,top+r);ctx.lineTo(cx+roadWidthAt(bottom)/2+extra,bottom);ctx.lineTo(cx-roadWidthAt(bottom)/2-extra,bottom);ctx.lineTo(cx-half,top+r);ctx.quadraticCurveTo(cx-half,top,cx-half+r,top);ctx.closePath();};
+ // Ровная дорога с аккуратным закруглённым дальним краем и снежными обочинами.
+ ctx.fillStyle='#f7fcff';roadPath(10);ctx.fill();
+ ctx.fillStyle='#526879';roadPath(0);ctx.fill();
+ ctx.strokeStyle='#dff5ff';ctx.lineWidth=4;
+ for(const side of [-1,1]){ctx.beginPath();const xTop=W/2+side*roadWidthAt(top)/2;const xBottom=W/2+side*roadWidthAt(bottom)/2;ctx.moveTo(xTop,top+8);ctx.lineTo(xBottom,bottom);ctx.stroke();}
+ // Светлая плавная линия на дальнем краю дороги делает переход чище.
+ ctx.beginPath();ctx.moveTo(W/2-roadWidthAt(top)/2+18,top+1);ctx.quadraticCurveTo(W/2,top+8,W/2+roadWidthAt(top)/2-18,top+1);ctx.strokeStyle='rgba(255,255,255,.72)';ctx.lineWidth=3;ctx.stroke();
+ roadOffset=(roadOffset+dt*speed*.8)%70;
+ for(let j=1;j<=2;j++){ctx.strokeStyle='#dce8ef';ctx.lineWidth=3;ctx.setLineDash([25,25]);ctx.lineDashOffset=-roadOffset;ctx.beginPath();const xTop=W/2+(j-1.5)*roadWidthAt(top)/3;const xBottom=W/2+(j-1.5)*roadWidthAt(bottom)/3;ctx.moveTo(xTop,top+12);ctx.lineTo(xBottom,bottom);ctx.stroke();ctx.setLineDash([])}
+ for(const f of snowflakes){f.y+=f.v*dt;f.x+=f.drift*dt;if(f.y>H+5){f.y=-5;f.x=Math.random()*W;}if(f.x<0)f.x=W;if(f.x>W)f.x=0;ctx.fillStyle='rgba(255,255,255,.88)';ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();}
+}
+function drawDog(t){
+ let x=laneXAt(lane,H*.775),base=H*.775,up=jumpHeight(t),y=base-up;
+ ctx.save();ctx.translate(x,y+(up>0?0:Math.sin(t/85)*2));if(fallUntil>t){ctx.rotate(Math.min(1,(t-(fallUntil-650))/650)*1.35);}
+ const scale=Math.max(.82,Math.min(1.18,W/390));ctx.scale(scale,scale);
+ ctx.shadowColor='#17304466';ctx.shadowBlur=12;ctx.shadowOffsetY=7;
+ if(skin==='dach'||skin==='santa'){
+   // Длинное приземистое тело — характерный силуэт таксы.
+   ctx.fillStyle='#8b4828';ctx.beginPath();ctx.ellipse(-5,7,43,19,-.03,0,Math.PI*2);ctx.fill();
+   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+   // Лапки короткие, как у настоящей таксы.
+   ctx.fillStyle='#6e351f';
+   for(const lx of [-30,-8,19,34]){ctx.beginPath();ctx.roundRect(lx-5,17,10,18,5);ctx.fill();}
+   ctx.fillStyle='#3b261f';
+   for(const lx of [-30,-8,19,34]){ctx.beginPath();ctx.ellipse(lx,34,6,2.8,0,0,Math.PI*2);ctx.fill();}
+   // Хвост.
+   ctx.strokeStyle='#8b4828';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-43,3);ctx.quadraticCurveTo(-54,-2,-57,-12);ctx.stroke();
+   // Голова, свисающие уши и длинная мордочка.
+   ctx.fillStyle='#a95c32';ctx.beginPath();ctx.ellipse(27,-8,24,25,.08,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#63301f';ctx.beginPath();ctx.ellipse(10,-1,9,19,-.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(43,-1,9,19,.2,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#c98250';ctx.beginPath();ctx.ellipse(35,4,18,12,.05,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#fff4df';ctx.beginPath();ctx.ellipse(35,1,12,8,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#211914';ctx.beginPath();ctx.arc(29,-13,3.2,0,Math.PI*2);ctx.arc(43,-13,3.2,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.ellipse(36,0,4.5,3.5,0,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#45251b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(36,3);ctx.lineTo(36,7);ctx.quadraticCurveTo(31,11,28,7);ctx.moveTo(36,7);ctx.quadraticCurveTo(41,11,44,7);ctx.stroke();
+   // Праздничный шарф.
+   ctx.fillStyle='#c92535';ctx.beginPath();ctx.roundRect(-10,0,27,8,4);ctx.fill();ctx.fillRect(-7,5,8,16);
+   ctx.fillStyle='#fff';ctx.fillRect(-10,5,27,2);
+   // Красная шапочка Санты.
+   ctx.fillStyle='#d92732';ctx.beginPath();ctx.moveTo(12,-27);ctx.quadraticCurveTo(20,-52,42,-34);ctx.lineTo(48,-25);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#fff7ec';ctx.beginPath();ctx.roundRect(11,-29,38,7,4);ctx.fill();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(43,-40,5,0,Math.PI*2);ctx.fill();
+ }else{
+   ctx.font='62px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(skins.find(s=>s.id===skin)?.emoji||'🐕',0,0);
+   if(skin!=='santaPug'&&skin!=='whiteBear'){ctx.fillStyle='#d92732';ctx.beginPath();ctx.moveTo(-19,-27);ctx.quadraticCurveTo(-8,-54,13,-42);ctx.lineTo(20,-25);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(-19,-29,39,7);}
+ }
+ ctx.restore();
+}
+function drawEntity(e){
+ let x=laneXAt(e.lane,e.y),y=e.y;ctx.save();ctx.translate(x,y);ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#0008';ctx.shadowBlur=8;
+ if(e.type==='coin'){
+  ctx.fillStyle='#f6bd27';ctx.strokeStyle='#fff0a0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.shadowBlur=0;ctx.fillStyle='#704000';ctx.font='bold 17px system-ui';ctx.fillText('T',0,1);
+ }else if(e.type==='x2'){
+  // Бонус x2 обозначен золотыми монетами, а не молнией/энергией.
+  ctx.shadowBlur=0;
+  for(const [cx,cy] of [[-9,-3],[9,3]]){
+   ctx.fillStyle='#f6bd27';ctx.strokeStyle='#fff0a0';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(cx,cy,14,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#704000';ctx.font='bold 15px system-ui';ctx.fillText('T',cx,cy+1);
+  }
+  ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.strokeStyle='#9a5c00';ctx.lineWidth=3;ctx.strokeText('x2',0,-23);ctx.fillText('x2',0,-23);
+ }else if(e.type==='barrier'){ctx.shadowBlur=0;for(let j=0;j<3;j++)drawRoadCar(laneXAt(j,y)-x,0,['#d94b42','#347fbd','#e4b83c'][j],.86);
+ }else{
+  if(e.type==='gem'){ctx.save();ctx.shadowColor='#31ff70';ctx.shadowBlur=16;ctx.fillStyle='#28d94e';ctx.strokeStyle='#c9ff9c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-17,-11);ctx.lineTo(-9,-20);ctx.lineTo(9,-20);ctx.lineTo(17,-11);ctx.lineTo(0,21);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#baff9a';ctx.beginPath();ctx.moveTo(-9,-17);ctx.lineTo(0,-17);ctx.lineTo(-2,4);ctx.closePath();ctx.fill();ctx.fillStyle='#078b35';ctx.beginPath();ctx.moveTo(2,-15);ctx.lineTo(13,-10);ctx.lineTo(0,17);ctx.closePath();ctx.fill();ctx.restore();}else if(e.type==='obstacle'){drawRoadCar(0,0,e.variant||'#347fbd',1.05);}else{ctx.font='42px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.fillText('🎁',0,0);}
+ }
+ ctx.restore()
+}
+
+function drawFallback(now){
+ // Запасная отрисовка на случай, если браузер не поддерживает отдельный эффект canvas.
+ const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,'#83c8e8');g.addColorStop(1,'#eaf8ff');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const top=H*.22,bottom=H*1.08;
+ const fallbackRoad=(extra=0)=>{const half=roadWidthAt(top)/2+extra,cx=W/2,r=Math.min(24,half*.18);ctx.beginPath();ctx.moveTo(cx-half+r,top);ctx.lineTo(cx+half-r,top);ctx.quadraticCurveTo(cx+half,top,cx+half,top+r);ctx.lineTo(cx+roadWidthAt(bottom)/2+extra,bottom);ctx.lineTo(cx-roadWidthAt(bottom)/2-extra,bottom);ctx.lineTo(cx-half,top+r);ctx.quadraticCurveTo(cx-half,top,cx-half+r,top);ctx.closePath();};
+ ctx.fillStyle='#f7fcff';fallbackRoad(9);ctx.fill();ctx.fillStyle='#526879';fallbackRoad(0);ctx.fill();
+ ctx.strokeStyle='#e7f6ff';ctx.lineWidth=3;ctx.setLineDash([24,22]);
+ for(let j=1;j<=2;j++){ctx.beginPath();ctx.moveTo(W/2+(j-1.5)*roadWidthAt(top)/3,top+12);ctx.lineTo(W/2+(j-1.5)*roadWidthAt(bottom)/3,bottom);ctx.stroke()}
+ ctx.setLineDash([]);
+ ctx.font='64px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText('🐕',laneX(lane),H*.775-jumpHeight(now));
+}
+function loop(now){if(!playing||paused)return;if(now-lastFrame<1000/60){requestAnimationFrame(loop);return;}lastFrame=now;let dt=Math.min((now-last)/1000,.04);last=now;gameClock+=dt;score+=dt*18;addDailyProgress('distance',dt*18);addDailyProgress('distance2',dt*18);addPassProgress('run',dt*18);if(questData.daily&&questData.daily.items.some(q=>q.id==='longRun'))questData.daily.progress.longRun=Math.max(Number(questData.daily.progress.longRun)||0,Math.floor(score));speed=360+Math.min(120,Math.max(0,(score-250)*.16));
+ try{drawBackground(dt)}catch(drawError){drawFallback(now)}
+ if(now>spawnAt&&!fallPending){spawn();const spawnDelay=Math.max(450,950-(speed-360)*3-score*.15);spawnAt=now+spawnDelay}
+ for(let i=entities.length-1;i>=0;i--){let e=entities[i];e.y+=speed*dt*(e.type==='coin'?.96:1);drawEntity(e);
+  const inHitZone=e.y>H*.70&&e.y<H*.86;const collides=e.type==='barrier'||(e.lane===lane||(upgrades.includes('magnet')&&!['obstacle','barrier'].includes(e.type)&&Math.abs(e.lane-lane)===1));
+  if(!e.hit&&inHitZone&&collides){if(e.type==='coin'||e.type==='gem'||e.type==='gift'||e.type==='x2'){e.hit=true;if(e.type==='coin'){addCoins(1,now);addPassProgress('coins',1);questData.coins++;addDailyProgress('dailyCoins',1);addDailyProgress('dailyCoins2',1);tone(880,.08)}else if(e.type==='gem'){const found=(now<x2Until)?2:1;diamonds+=found;addDailyProgress('dailyGems',1);save();lastDiamondsUI=-1;ui();tone(1100,.18)}else if(e.type==='gift'){addCoins(3,now);passData.giftTokens+=1;addPassProgress('gifts',1);save();questData.gifts++;addDailyProgress('dailyGifts',1);addDailyProgress('dailyGifts2',1);tone(980,.16)}else{x2Duration=upgrades.includes('doubleTime')?22000:15000;x2Until=now+x2Duration;nextX2Allowed=now+30000;addDailyProgress('dailyX2',1);$('x2').style.display='flex';$('x2fill').style.transform='scaleX(1)';tone(650,.25)}entities.splice(i,1);continue}else if(jumpHeight(now)<H*.105&&now>invulnerableUntil){end();return}}
+  if(e.y>H+60)entities.splice(i,1);
+ }
+ if(fallPending&&now>=fallUntil){fallPending=false;end();return;}
+ if(x2Until>now){$('x2').style.display='flex';const left=Math.max(0,x2Until-now);$('x2sec').textContent=Math.ceil(left/1000);$('x2fill').style.transform='scaleX('+Math.max(0,left/x2Duration)+')'}else $('x2').style.display='none';
+ try{drawDog(now)}catch(dogError){drawFallback(now)}
+ ui();updateRival();requestAnimationFrame(loop)}
+function flashNoMoney(el){
+  el.classList.remove('no-money');void el.offsetWidth;el.classList.add('no-money');
+  tone(140,.15,'square');setTimeout(()=>el.classList.remove('no-money'),450);
+}
+function flashBought(el){
+  el.classList.remove('bought');void el.offsetWidth;el.classList.add('bought');
+  setTimeout(()=>el.classList.remove('bought'),350);
+}
+function renderSkinGrid(gridId){
+ let grid=$(gridId);grid.innerHTML='';
+ skins.filter(s=>!s.giftOnly).forEach(s=>{
+  let el=document.createElement('button');el.className='skin'+(skin===s.id?' selected':'');
+  let has=owned.includes(s.id);
+  el.innerHTML='<span class="emoji">'+s.emoji+'</span>'+s.name+'<small>'+(skin===s.id?'ВЫБРАН':has?'КУПЛЕНО':(s.passOnly?'ТОЛЬКО В ТАКСА ПАСС':'T '+s.price))+'</small>';
+  el.onclick=()=>{
+   if(has){skin=s.id;save();renderShop();ui();updateSkinPreview()}
+   else if(s.passOnly){renderPass();show('passScreen')}
+   else if(bank>=s.price){bank-=s.price;owned.push(s.id);skin=s.id;save();renderShop();ui();updateSkinPreview();const fresh=[...grid.children].find(x=>x.textContent.includes(s.name));if(fresh)flashBought(fresh)}
+   else flashNoMoney(el);
+  };
+  grid.appendChild(el);
+ });
+}
+function renderShop(){
+ $('balance').textContent=bank; $('skinBalance').textContent=bank;
+ renderSkinGrid('shopgrid'); renderSkinGrid('skinPickerGrid');
+ const list=$('upgradeList'); list.innerHTML='';
+ const items=[
+  {id:'magnet',name:'Магнит для монет',desc:'Подбирай монеты с соседних дорожек',price:700},
+  {id:'doubleTime',name:'Долгий x2',desc:'Удваивание монет длится дольше',price:900},
+  {id:'coinBonus',name:'Больше монет',desc:'+1 T к каждой обычной монете',price:1200},
+  {id:'strongJump',name:'Усиленный прыжок',desc:'Прыжок длится немного дольше',price:2000}
+ ];
+ items.forEach(u=>{const row=document.createElement('div');row.className='shopItem';const bought=upgrades.includes(u.id);row.innerHTML='<b>'+u.name+'</b><small>'+u.desc+'</small><button type="button">'+(bought?'✓ КУПЛЕНО':'КУПИТЬ · '+u.price+' T')+'</button>';const btn=row.querySelector('button');btn.disabled=bought;btn.onclick=()=>{if(bought)return;if(bank<u.price){flashNoMoney(btn);return}bank-=u.price;upgrades.push(u.id);save();renderShop();ui();const fresh=[...list.children].find(x=>x.textContent.includes(u.name));if(fresh)flashBought(fresh)};list.appendChild(row)});
+}
+function renderGiftShop(){
+ $('giftBalance').textContent=passData.giftTokens;const grid=$('giftShopGrid');grid.innerHTML='';
+ skins.filter(s=>s.giftOnly).forEach(s=>{const has=owned.includes(s.id);const card=document.createElement('div');card.className='giftShopItem';card.innerHTML='<span class="giftEmoji">'+s.emoji+'</span><b>'+s.name+'</b><small>'+s.desc+'</small><button type="button">'+(has?(skin===s.id?'✓ ВЫБРАНО':'КУПЛЕНО'):'КУПИТЬ · '+s.giftPrice+' 🎁')+'</button>';const btn=card.querySelector('button');btn.disabled=has;btn.onclick=()=>{if(has)return;if(passData.giftTokens<s.giftPrice){flashNoMoney(btn);return}passData.giftTokens-=s.giftPrice;owned.push(s.id);skin=s.id;save();renderGiftShop();updateSkinPreview();tone(1040,.18);flashBought(card)};grid.appendChild(card)});
+}
+function revive(){
+ if(playing)return;paused=false;$('pauseBtn').style.display='block';
+ if(bank<1500){flashNoMoney($('revive'));return}
+ bank-=1500;runCoins=0;entities=[];jumpStart=0;invulnerableUntil=performance.now()+2200;
+ playing=true;last=performance.now();lastFrame=0;spawnAt=last+200;
+ $('over').classList.add('hidden');$('rivalHud').classList.remove('hidden');$('touchHint').style.display='block';ui();updateRival();tone(760,.18);
+ requestAnimationFrame(loop);
+}
+function pauseGame(auto=false){
+ if(!playing||paused)return;
+ paused=true;
+ $('pauseBtn').style.display='none';
+ $('x2').style.display=x2Until>performance.now()?'flex':'none';
+ $('touchHint').style.display='none';
+ show('pauseScreen');
+ if(audio&&audio.state==='running')audio.suspend().catch(()=>{});
+}
+function resumeGame(){
+ if(!playing||!paused)return;
+ paused=false;last=performance.now();lastFrame=0;
+ $('pauseBtn').style.display='block';$('touchHint').style.display='block';
+ $('rivalHud').classList.remove('hidden');
+ if(soundOn&&audio&&audio.state==='suspended')audio.resume().catch(()=>{});
+ $('pauseScreen').classList.add('hidden');
+ requestAnimationFrame(loop);
+}
+function pauseToMenu(){playing=false;paused=false;$('pauseBtn').style.display='none';$('touchHint').style.display='none';$('rivalHud').classList.add('hidden');$('x2').style.display='none';show('start');updatePersonalRecord();ui()}
+function openShop(){playing=false;show('shop');renderShop();$('touchHint').style.display='none'}
+function openSkinPicker(){playing=false;show('skinPicker');renderShop();$('touchHint').style.display='none'}
+$('claimDailyGift').onclick=claimDailyGift;$('giftClose').onclick=()=>{streak.closedDate=localDayKey();save();show('start')};
+$('pauseBtn').onclick=()=>pauseGame(false);$('resumeBtn').onclick=resumeGame;$('pauseMenuBtn').onclick=pauseToMenu;document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame(true)});window.addEventListener('pagehide',()=>pauseGame(true));
+$('play').onclick=()=>{save();start()};$('again').onclick=start;$('menuExit').onclick=()=>{playing=false;paused=false;$('pauseBtn').style.display='none';$('touchHint').style.display='none';$('rivalHud').classList.add('hidden');show('start');updatePersonalRecord();ui()};$('changeSkin').onclick=openSkinPicker;$('revive').onclick=revive;$('shopOpen').onclick=openShop;$('giftShopOpen').onclick=()=>{playing=false;renderGiftShop();show('giftShop');$('touchHint').style.display='none'};$('giftShopClose').onclick=()=>{show('start');ui()};
+$('avatarOpen').onclick=()=>{playing=false;renderAvatarPicker();show('avatarPicker')};
+$('avatarClose').onclick=()=>show('start');
+$('questsOpen').onclick=()=>{playing=false;renderQuests();show('quests')};
+$('buyPass1').onclick=()=>{const levels=Math.min(1,46-Math.floor(passData.xp/900));if(levels&&diamonds>=10){diamonds-=10;passData.xp=Math.min(41400,passData.xp+900);save();renderPass();ui();tone(1040,.16)}};
+$('buyPass10').onclick=()=>{const levels=Math.min(10,46-Math.floor(passData.xp/900));if(levels===10&&diamonds>=100){diamonds-=100;passData.xp=Math.min(41400,passData.xp+9000);save();renderPass();ui();tone(1040,.16)}};
+$('passOpen').onclick=()=>{playing=false;renderPass();show('passScreen')};$('passClose').onclick=()=>{show('start');ui()};
+$('questsClose').onclick=()=>show('start');$('shopClose').onclick=()=>{show('start');ui()};$('skinPickerClose').onclick=()=>{show('start');ui()};
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🎵':'🔇';if(soundOn)audioInit();else stopCalmMusic()};
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if(e.key==='ArrowUp'||e.key===' '||e.key==='w'){e.preventDefault();jump()}});
+let sx=0,sy=0;canvas.addEventListener('touchstart',e=>{sx=e.changedTouches[0].clientX;sy=e.changedTouches[0].clientY},{passive:true});
+canvas.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<22){jump();return}if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);else if(dy<0)jump()},{passive:true});
+canvas.addEventListener('click',e=>{if(playing&&e.detail===1){}});
+save();ui();updateSkinPreview();updateAvatar();updatePersonalRecord();if(!streak.completed&&streak.lastClaim!==localDayKey())setTimeout(openDailyGift,350);$('sound').style.display='block';$('pauseBtn').style.display='none';try{drawBackground(0);drawDog(0)}catch(initialDrawError){drawFallback(performance.now())}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+})();
+</script>
+</body>
+</html>
